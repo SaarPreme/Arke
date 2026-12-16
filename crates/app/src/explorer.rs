@@ -35,6 +35,7 @@ mod conflicts;
 mod copying;
 mod details;
 mod dimensions;
+mod doc_props;
 mod dnd;
 // The shared drop policy: every place that takes drops asks it (through `dnd.rs`).
 pub(crate) mod drop_policy;
@@ -623,6 +624,12 @@ pub(crate) enum AppEvent {
         token: u64,
         found: Vec<dimensions::Found>,
     },
+    /// Documents' Title and Subject the Title and Subject columns' reader found for the folder it
+    /// was started for (`token`, `explorer/doc_props.rs`).
+    DocProps {
+        token: u64,
+        found: Vec<doc_props::Found>,
+    },
 }
 
 /// A text box of this pane the keyboard is in (F6, `workspace/sidebar_keys.rs`).
@@ -997,6 +1004,8 @@ pub(crate) struct Explorer {
     details: details::DetailsView,
     /// Picture sizes of the Dimensions column and of a sort by it (`dimensions.rs` keeps them).
     dimensions: dimensions::Dimensions,
+    /// Documents' Title and Subject for those columns (`doc_props.rs` keeps them).
+    doc_props: doc_props::DocPropsState,
     /// The column view's parent column and divider drag (`columns.rs` keeps them).
     column_view: columns::ColumnView,
     /// A drop whose menu is still open (Alt, or a right drag).
@@ -1432,6 +1441,7 @@ impl Explorer {
             localized: localized_names::LocalizedNames::default(),
             details: details::DetailsView::new(),
             dimensions: dimensions::Dimensions::default(),
+            doc_props: doc_props::DocPropsState::default(),
             column_view: columns::ColumnView::new(),
             pending_drop: None,
             right_press: None,

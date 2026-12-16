@@ -1484,6 +1484,18 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(None)
     }
 
+    /// A document's Title and Subject (the Details view's Title and Subject columns), from the
+    /// system's property handlers in a separate process, like [`Shell::media_details`].
+    /// Background thread. `Ok(None)`: nothing set, or not known here. `Err`: the process can't
+    /// start.
+    fn doc_props(
+        &self,
+        path: &Path,
+    ) -> Result<Option<arke_core::media_info::DocProps>, ShellError> {
+        let _ = path;
+        Ok(None)
+    }
+
     /// Plays a video in Quick Look (#37), in a separate process (`video_host.rs`): the session's
     /// reports say when it is ready, where each new frame is and whether it plays; dropping the
     /// session closes it. Never waits (the process starts on a thread of its own), so the UI

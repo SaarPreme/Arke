@@ -2192,6 +2192,26 @@ impl Shell for FakeShell {
         }))
     }
 
+    /// `plain*` files have nothing set; any other file is titled after its name.
+    fn doc_props(
+        &self,
+        path: &Path,
+    ) -> Result<Option<arke_core::media_info::DocProps>, ShellError> {
+        assert!(
+            !arke_core::fs::is_ui_thread(),
+            "doc_props called on the UI thread"
+        );
+        let name = path
+            .file_name()
+            .map_or_default(|n| n.to_string_lossy().into_owned());
+        Ok(
+            (!name.starts_with("plain")).then(|| arke_core::media_info::DocProps {
+                title: format!("Title of {name}"),
+                subject: format!("About {name}"),
+            }),
+        )
+    }
+
     fn open_video(&self, path: &Path, _max: (u32, u32)) -> Option<crate::video_host::VideoSession> {
         self.videos.open(path)
     }

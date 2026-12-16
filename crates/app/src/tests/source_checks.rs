@@ -1079,6 +1079,10 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "the host process for online-only files; pictures reach the views through the media store",
     ),
     (
+        "thumb_host.rs DOC_STATE",
+        "the host process for documents' Title and Subject; values reach the view as events",
+    ),
+    (
         "media.rs PER_FILE_ICONS",
         "icon lookup cache; an answer calls the probe's `changed`, which redraws",
     ),
@@ -1269,6 +1273,14 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "prefs.rs SHOW_DIMENSIONS",
+        "display preference: set only in prefs::apply, which bumps prefs::Revision",
+    ),
+    (
+        "prefs.rs SHOW_TITLE",
+        "display preference: set only in prefs::apply, which bumps prefs::Revision",
+    ),
+    (
+        "prefs.rs SHOW_SUBJECT",
         "display preference: set only in prefs::apply, which bumps prefs::Revision",
     ),
     (

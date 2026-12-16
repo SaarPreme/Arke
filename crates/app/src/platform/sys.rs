@@ -362,6 +362,9 @@ pub(crate) use super::windows::pdf::render_page as render_pdf_page;
 // handlers, which `thumb_host.rs` also keeps out of Arke's process.
 #[cfg(all(windows, not(test)))]
 pub(crate) use arke_platform::windows::media_info::media_details as read_media_details;
+// A document's Title and Subject (Details columns), from the same property handlers.
+#[cfg(all(windows, not(test)))]
+pub(crate) use arke_platform::windows::doc_props::doc_props as read_doc_props;
 
 // Video in Quick Look (#37): closing a closed video's handles (Linux: its ring's descriptor), and
 // on Windows the player `video_host.rs` runs in its helper process with the 1 ms timer it plays

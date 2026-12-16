@@ -2105,6 +2105,30 @@ col.dimensions:
   fr: "Dimensions"
   ko: "치수"
   th: "ขนาดภาพ"
+col.title:
+  en: Title
+  zh-TW: 標題
+  zh-CN: 标题
+  de: Titel
+  es: Título
+  pt-BR: Título
+  ja: タイトル
+  ru: "Название"
+  fr: "Titre"
+  ko: "제목"
+  th: "ชื่อเรื่อง"
+col.subject:
+  en: Subject
+  zh-TW: 主旨
+  zh-CN: 主题
+  de: Betreff
+  es: Asunto
+  pt-BR: Assunto
+  ja: 件名
+  ru: "Тема"
+  fr: "Objet"
+  ko: "주제"
+  th: "เรื่อง"
 col.sort_hint:
   en: "Shift+click to also sort by this"
   zh-TW: "Shift+按一下：同時依此排序"

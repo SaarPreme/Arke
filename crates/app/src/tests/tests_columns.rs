@@ -826,6 +826,60 @@ fn dimensions_column_shows_picture_sizes_once_read(cx: &mut TestAppContext) {
     assert!(columns.iter().all(|(c, ..)| *c != Col::Dimensions));
 }
 
+/// The Title and Subject columns are off by default. Turned on, a document's row shows the title
+/// and subject its property handler has once they are read in the background (the screen reader
+/// reads them with the row); a file with neither, and a folder, show nothing.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn title_and_subject_columns_show_document_properties(cx: &mut TestAppContext) {
+    let at = r"C:\docprops";
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        at,
+        vec![
+            file("report.docx", 10),
+            file("plain.txt", 5),
+            dir("Archive"),
+        ],
+    );
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), at);
+    wait_until(cx, &view, "load", loaded(at));
+    let columns = view.update(cx, |v, _| v.header_columns_for_test());
+    assert!(
+        columns
+            .iter()
+            .all(|(c, ..)| *c != Col::Title && *c != Col::Subject)
+    );
+
+    change_settings(cx, |st| {
+        st.show_title = true;
+        st.show_subject = true;
+    });
+    let columns = view.update(cx, |v, _| v.header_columns_for_test());
+    assert!(columns.iter().any(|(c, ..)| *c == Col::Title));
+    assert!(columns.iter().any(|(c, ..)| *c == Col::Subject));
+    let row_read = |cx: &mut VisualTestContext, name: &str| -> Option<String> {
+        screen::connect(cx);
+        let start = format!("{name}, ");
+        screen::Screen::read(cx)
+            .with_role("ListBoxOption")
+            .map(|n| n.label().to_owned())
+            .find(|label| label == name || label.starts_with(&start))
+    };
+    wait_screen(cx, "properties read", |cx| {
+        row_read(cx, "report.docx").is_some_and(|row| {
+            row.contains(", Title of report.docx, ") && row.contains(", About report.docx")
+        })
+    });
+    let plain = row_read(cx, "plain.txt").expect("plain.txt's row is listed");
+    assert!(!plain.contains("Title of"), "nothing set: {plain}");
+    let archive = row_read(cx, "Archive").expect("the folder's row is listed");
+    assert!(
+        !archive.contains("Title of"),
+        "a folder has none: {archive}"
+    );
+}
+
 /// #151: a click on the Dimensions header sorts by pixel count, largest first (not by width or
 /// by file size), once every picture's header is read.
 #[gpui::test]

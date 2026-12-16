@@ -240,6 +240,7 @@ impl Explorer {
             AppEvent::Tree { node, rel, event } => self.handle_tree_io(node, &rel, event, cx),
             AppEvent::PhotoHeaders { job, batch } => self.photo_headers_arrived(job, batch, cx),
             AppEvent::Dimensions { token, found } => self.dimensions_arrived(token, found, cx),
+            AppEvent::DocProps { token, found } => self.doc_props_arrived(token, found, cx),
         }
     }
 

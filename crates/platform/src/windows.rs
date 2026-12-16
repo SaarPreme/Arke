@@ -28,6 +28,7 @@ pub mod icons;
 pub(crate) mod inuse;
 pub mod jumplist;
 pub mod long_path;
+pub mod doc_props;
 pub mod media_info;
 pub mod menu;
 pub mod menu_parts;

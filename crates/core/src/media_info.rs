@@ -20,6 +20,24 @@ pub struct MediaDetails {
     pub frame_rate: Option<u32>,
 }
 
+/// A document's Title and Subject, as File Explorer's columns of those names show them (Windows:
+/// `System.Title` and `System.Subject` from the property system, so whatever the file type's
+/// property handler knows: Office documents, PDFs, pictures, music). Empty when not set.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct DocProps {
+    /// `System.Title`.
+    pub title: String,
+    /// `System.Subject`.
+    pub subject: String,
+}
+
+impl DocProps {
+    /// Neither is set.
+    pub fn is_empty(&self) -> bool {
+        self.title.is_empty() && self.subject.is_empty()
+    }
+}
+
 impl MediaDetails {
     /// Details from the raw values the system gives: sizes and rates of 0 mean "unknown", a
     /// length comes in 100-nanosecond units (Windows' `System.Media.Duration`) and a frame rate

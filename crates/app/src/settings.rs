@@ -734,6 +734,8 @@ pub(crate) struct ColumnWidths {
     pub(crate) attributes: Option<u16>,
     pub(crate) link_target: Option<u16>,
     pub(crate) dimensions: Option<u16>,
+    pub(crate) title: Option<u16>,
+    pub(crate) subject: Option<u16>,
     pub(crate) location: Option<u16>,
     /// Keys this version doesn't know, such as a later version's: kept and written back as they
     /// were, as [`Settings::other`] is.
@@ -754,6 +756,8 @@ impl ColumnWidths {
             Col::Attributes => self.attributes,
             Col::LinkTarget => self.link_target,
             Col::Dimensions => self.dimensions,
+            Col::Title => self.title,
+            Col::Subject => self.subject,
             Col::Location => self.location,
         }
     }
@@ -770,6 +774,8 @@ impl ColumnWidths {
             Col::Attributes => &mut self.attributes,
             Col::LinkTarget => &mut self.link_target,
             Col::Dimensions => &mut self.dimensions,
+            Col::Title => &mut self.title,
+            Col::Subject => &mut self.subject,
             Col::Location => &mut self.location,
         };
         *slot = width;
@@ -1169,6 +1175,9 @@ pub(crate) struct Settings {
     pub(crate) show_attributes: bool,
     pub(crate) show_link_target: bool,
     pub(crate) show_dimensions: bool,
+    /// Title and Subject columns (documents' properties, as in File Explorer), hidden by default.
+    pub(crate) show_title: bool,
+    pub(crate) show_subject: bool,
     /// Details columns after Name, left to right, as dragged in the header (`prefs::Col` keys).
     /// Unknown keys are ignored and missing columns keep their default place, so files from
     /// other versions still load.
@@ -1394,6 +1403,8 @@ impl Default for Settings {
             show_attributes: false,
             show_link_target: false,
             show_dimensions: false,
+            show_title: false,
+            show_subject: false,
             column_order: Vec::new(),
             decimal_sizes: false,
             kb_sizes: false,
@@ -4048,6 +4059,8 @@ mod tests {
                 "modified",
                 "name",
                 "size",
+                "subject",
+                "title",
                 "type"
             ]
         );

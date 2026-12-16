@@ -271,6 +271,7 @@ impl Explorer {
         self.sync_parent_column();
         self.sync_link_targets();
         self.sync_dimensions(cx);
+        self.sync_doc_props();
         self.sync_folder_sizes(cx);
         self.sync_status_total();
         self.sync_asked_sizes();

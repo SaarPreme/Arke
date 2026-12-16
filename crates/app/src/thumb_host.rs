@@ -24,7 +24,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use arke_core::media_info::MediaDetails;
+use arke_core::media_info::{DocProps, MediaDetails};
 use arke_core::thumbs::Thumbnail;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -64,6 +64,8 @@ enum Kind {
     Cached,
     /// Such a file's, from the cache or its sync client's provider, which may still be getting it.
     Cloud,
+    /// A document's Title and Subject, from the property system; no picture.
+    DocProps,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -83,6 +85,9 @@ struct Reply {
     /// What a [`Kind::Details`] request asked for (`None`: nothing known).
     #[serde(default)]
     details: Option<MediaDetails>,
+    /// What a [`Kind::DocProps`] request asked for (`None`: nothing set).
+    #[serde(default)]
+    doc: Option<DocProps>,
     /// Why there is no picture, in the words of the system's error, for the log.
     #[serde(default)]
     why: Option<String>,
@@ -120,8 +125,13 @@ pub(crate) fn run() {
     let mut out = std::io::stdout().lock();
     while let Ok(request) = rx.recv_timeout(IDLE) {
         let mut pending = false;
+        let mut doc = None;
         let (picture, details, why) = match request.kind {
             Kind::Details => (None, details_of(&request.path), None),
+            Kind::DocProps => {
+                doc = doc_props_of(&request.path);
+                (None, None, None)
+            }
             kind @ (Kind::Cached | Kind::Cloud) => {
                 let cached_only = matches!(kind, Kind::Cached);
                 let made = make_cloud(&request.path, request.max_side, cached_only);
@@ -145,6 +155,7 @@ pub(crate) fn run() {
             id: request.id,
             picture,
             details,
+            doc,
             why,
             pending,
         };
@@ -164,7 +175,9 @@ fn make(kind: Kind, path: &Path, max_side: u32) -> Result<Thumbnail, String> {
         Kind::Pdf => crate::platform::sys::render_pdf_page(path, 0, (max_side, max_side))
             .map(|r| r.image)
             .map_err(|e| format!("the PDF renderer failed: {e}")),
-        Kind::Details | Kind::Cached | Kind::Cloud => Err("not a picture request".to_owned()),
+        Kind::Details | Kind::Cached | Kind::Cloud | Kind::DocProps => {
+            Err("not a picture request".to_owned())
+        }
     }
 }
 
@@ -195,6 +208,28 @@ fn make_cloud(path: &Path, max_side: u32, _cached_only: bool) -> CloudThumb {
 #[cfg(not(test))]
 fn details_of(path: &Path) -> Option<MediaDetails> {
     crate::platform::sys::read_media_details(path)
+}
+
+#[cfg(not(test))]
+fn doc_props_of(path: &Path) -> Option<DocProps> {
+    crate::platform::sys::read_doc_props(path)
+}
+
+/// In tests: `none*` has nothing set, `hang*` never answers, anything else is titled by its name.
+#[cfg(test)]
+fn doc_props_of(path: &Path) -> Option<DocProps> {
+    let name = path
+        .file_name()
+        .map_or_default(|n| n.to_string_lossy().into_owned());
+    if name.starts_with("hang") {
+        loop {
+            std::thread::sleep(Duration::from_secs(60));
+        }
+    }
+    (!name.starts_with("none")).then(|| DocProps {
+        title: format!("Title of {name}"),
+        subject: format!("Subject of {name}"),
+    })
 }
 
 /// In tests: `none*` has no details, `hang*` never answers, anything else is a 1080p clip.
@@ -273,6 +308,9 @@ static CLOUD_STATE: OnceLock<Mutex<State>> = OnceLock::new();
 /// separate from the video host, so a slow video never holds up PDFs and a stuck PDF never holds
 /// up videos.
 static PDF_STATES: [OnceLock<Mutex<State>>; 2] = [const { OnceLock::new() }; 2];
+/// The host for documents' Title and Subject (Details columns): a folder of documents on screen
+/// never holds up the videos' thumbnails, nor they it.
+static DOC_STATE: OnceLock<Mutex<State>> = OnceLock::new();
 /// Which PDF host to wait for when both are busy.
 static PDF_NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -348,6 +386,18 @@ pub(crate) fn media_details(path: &Path) -> Result<Option<MediaDetails>, HostErr
     Ok(reply.and_then(|r| r.details))
 }
 
+/// A document's Title and Subject from the property system, read in a host of their own: a
+/// handler that hangs or crashes on the file costs only that file. `Ok(None)`: nothing set.
+pub(crate) fn doc_props(path: &Path) -> Result<Option<DocProps>, HostError> {
+    let reply = exchange(
+        &mut DOC_STATE.get_or_init(Mutex::default).lock(),
+        Kind::DocProps,
+        path,
+        0,
+    )?;
+    Ok(reply.and_then(|r| r.doc))
+}
+
 /// The picture the host made for one request.
 fn ask(
     state: &mut State,
@@ -378,7 +428,9 @@ fn gave_up_note(kind: Kind, path: &Path, why: Option<&str>) -> (String, String) 
         .map_or_default(|e| e.to_string_lossy().to_ascii_lowercase());
     let source = match kind {
         Kind::Pdf => "the PDF renderer",
-        Kind::Video | Kind::Details | Kind::Cached | Kind::Cloud => "Windows' thumbnail providers",
+        Kind::Video | Kind::Details | Kind::Cached | Kind::Cloud | Kind::DocProps => {
+            "Windows' thumbnail providers"
+        }
     };
     let why = why.unwrap_or("it gave no answer (stalled or crashed)");
     (
